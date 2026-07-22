@@ -1,4 +1,7 @@
 dist/
+public/
 node_modules/
+.vercel/
+docs/handoff-*.md
 .DS_Store
 .wrangler/

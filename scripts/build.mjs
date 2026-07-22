@@ -18,3 +18,16 @@ const bg=fs.readFileSync('assets/hero-bg.webp').toString('base64');
 fs.mkdirSync('dist/server',{recursive:true});fs.mkdirSync('dist/.openai',{recursive:true});
 fs.writeFileSync('dist/server/index.js',src.replace('__HERO_DATA__',hero).replace('__DETAIL_DATA__',detail).replace('__BG_DATA__',bg));
 fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
+
+// --- 정적 export (Vercel용 public/) : 빌드된 워커를 그대로 재사용해 각 라우트를 파일로 덤프 ---
+const { pathToFileURL } = await import('node:url');
+const app = (await import(pathToFileURL('dist/server/index.js').href + '?t=' + Date.now())).default;
+const get = (p) => app.fetch(new Request('http://localhost' + p));
+fs.mkdirSync('public', { recursive: true });
+for (const [route, file] of [['/', 'index.html'], ['/about', 'about.html'], ['/contact', 'contact.html']]) {
+  fs.writeFileSync('public/' + file, await (await get(route)).text());
+}
+for (const name of ['favicon.svg', 'hero-user-standard-v8.webp', 'hero-user-bg-v6.webp', 'detail-clear-lock-v4.webp']) {
+  fs.writeFileSync('public/' + name, Buffer.from(await (await get('/' + name)).arrayBuffer()));
+}
+console.log('build: dist/server/index.js (Cloudflare) + public/ (Vercel) 생성 완료');
